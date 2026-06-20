@@ -66,6 +66,7 @@ export const slashCommands: SlashCommand[] = [
 ];
 
 type SlashCommandMenuProps = {
+  commands?: SlashCommand[];
   query: string;
   onSelect: (command: SlashCommand) => void;
   onClose: () => void;
@@ -73,13 +74,14 @@ type SlashCommandMenuProps = {
 };
 
 export function SlashCommandMenu({
+  commands = slashCommands,
   query,
   onSelect,
   onClose: _onClose,
   selectedIndex,
 }: SlashCommandMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
-  const filtered = slashCommands.filter((cmd) =>
+  const filtered = commands.filter((cmd) =>
     cmd.name.startsWith(query.toLowerCase())
   );
 

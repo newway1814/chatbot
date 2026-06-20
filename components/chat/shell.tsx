@@ -84,6 +84,7 @@ export function ChatShell() {
 
   const isJournalRoute = pathname.startsWith("/journal");
   const isReflectionRoute = pathname.startsWith("/chat/");
+  const isReflectionExperience = !isJournalRoute;
   const shellTitle = isJournalRoute ? "Journal" : "Reflection";
   const hasGuidedExchange = messages.some(
     (message) => message.role === "assistant"
@@ -125,7 +126,7 @@ export function ChatShell() {
         <div
           className={cn(
             "flex min-w-0 flex-col bg-sidebar transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
-            isArtifactVisible ? "w-[40%]" : "w-full"
+            isArtifactVisible && !isReflectionExperience ? "w-[40%]" : "w-full"
           )}
         >
           <ChatHeader
@@ -192,6 +193,7 @@ export function ChatShell() {
                         setInput("");
                       }}
                       onModelChange={setCurrentModelId}
+                      hideAdvancedTools={isReflectionExperience}
                       selectedModelId={currentModelId}
                       selectedVisibilityType={visibilityType}
                       sendMessage={
@@ -222,7 +224,7 @@ export function ChatShell() {
           </div>
         </div>
 
-        {!isJournalRoute && (
+        {!isReflectionExperience && (
           <Artifact
             addToolApprovalResponse={addToolApprovalResponse}
             attachments={attachments}

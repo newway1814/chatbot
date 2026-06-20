@@ -32,6 +32,9 @@ test.describe("Journal experience", () => {
     ).toBeVisible();
     await expect(page.getByTestId("multimodal-input")).toBeVisible();
     await expect(page.getByTestId("visibility-selector")).toHaveCount(0);
+    await expect(page.getByTestId("model-selector")).toHaveCount(0);
+    await expect(page.getByTestId("attachments-button")).toHaveCount(0);
+    await expect(page.getByTestId("artifact")).toHaveCount(0);
     await expect(page.getByText("Share")).toHaveCount(0);
   });
 
@@ -95,6 +98,7 @@ test.describe("Journal experience", () => {
 
   test("signed-in user can finish a guided reflection into a metadata-rich editable journal entry", async ({
     page,
+    browser,
   }) => {
     await registerAndOpenJournal(page);
 
@@ -109,6 +113,9 @@ test.describe("Journal experience", () => {
 
     await expect(page).toHaveURL(/\/chat\/[\w-]+$/);
     await expect(page.locator("[data-role='assistant']").first()).toBeVisible();
+    await expect(page.getByTestId("model-selector")).toHaveCount(0);
+    await expect(page.getByTestId("attachments-button")).toHaveCount(0);
+    await expect(page.getByTestId("artifact")).toHaveCount(0);
 
     const chatUrl = page.url();
     const chatId = chatUrl.split("/").at(-1);
@@ -121,6 +128,9 @@ test.describe("Journal experience", () => {
     await page.getByRole("button", { name: "Finish reflection" }).click();
 
     await expect(page).toHaveURL(/\/journal\/[\w-]+$/);
+    const savedJournalUrl = page.url();
+    const savedEntryId = savedJournalUrl.split("/").at(-1);
+    expect(savedEntryId).toBeTruthy();
     await expect(page.getByText("Private journal entry")).toBeVisible();
     await expect(page.getByText(reflectionReply)).toBeVisible();
     await expect(page.getByTestId("entry-mood-label")).toBeVisible();
@@ -151,6 +161,26 @@ test.describe("Journal experience", () => {
     expect(transcriptResponse.ok()).toBeTruthy();
     const transcriptBody = await transcriptResponse.json();
     expect(transcriptBody.messages).toEqual([]);
+
+    const secondUser = generateRandomTestUser();
+    const secondUserContext = await browser.newContext({
+      baseURL: "http://localhost:3000",
+    });
+    const secondUserPage = await secondUserContext.newPage();
+
+    await secondUserPage.goto("/register");
+    await secondUserPage
+      .getByPlaceholder("user@acme.com")
+      .fill(secondUser.email);
+    await secondUserPage.getByLabel("Password").fill(secondUser.password);
+    await secondUserPage.getByRole("button", { name: "Sign up" }).click();
+    await expect(secondUserPage).toHaveURL("/");
+
+    const secondUserResponse = await secondUserContext.request.get(
+      `/api/journal/${savedEntryId}`
+    );
+    expect(secondUserResponse.status()).toBe(403);
+    await secondUserContext.close();
   });
 
   test("timeline keeps multiple same-day entries in reverse chronological order", async ({

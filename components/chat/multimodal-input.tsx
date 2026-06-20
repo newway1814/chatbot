@@ -86,6 +86,7 @@ function PureMultimodalInput({
   editingMessage,
   onCancelEdit,
   isLoading,
+  hideAdvancedTools = false,
 }: {
   chatId: string;
   input: string;
@@ -106,6 +107,7 @@ function PureMultimodalInput({
   editingMessage?: ChatMessage | null;
   onCancelEdit?: () => void;
   isLoading?: boolean;
+  hideAdvancedTools?: boolean;
 }) {
   const router = useRouter();
   const { setTheme, resolvedTheme } = useTheme();
@@ -166,6 +168,9 @@ function PureMultimodalInput({
         toast("Rename is available from the sidebar chat menu.");
         break;
       case "model": {
+        if (hideAdvancedTools) {
+          break;
+        }
         const modelBtn = document.querySelector<HTMLButtonElement>(
           "[data-testid='model-selector']"
         );
@@ -214,6 +219,9 @@ function PureMultimodalInput({
   const [slashOpen, setSlashOpen] = useState(false);
   const [slashQuery, setSlashQuery] = useState("");
   const [slashIndex, setSlashIndex] = useState(0);
+  const availableSlashCommands = hideAdvancedTools
+    ? slashCommands.filter((cmd) => cmd.action !== "model")
+    : slashCommands;
 
   const submitForm = useCallback(() => {
     window.history.pushState(
@@ -314,6 +322,10 @@ function PureMultimodalInput({
 
   const handlePaste = useCallback(
     async (event: ClipboardEvent) => {
+      if (hideAdvancedTools) {
+        return;
+      }
+
       const items = event.clipboardData?.items;
       if (!items) {
         return;
@@ -355,7 +367,7 @@ function PureMultimodalInput({
         setUploadQueue([]);
       }
     },
-    [setAttachments, uploadFile]
+    [hideAdvancedTools, setAttachments, uploadFile]
   );
 
   useEffect(() => {
@@ -398,18 +410,21 @@ function PureMultimodalInput({
           />
         )}
 
-      <input
-        className="pointer-events-none fixed -top-4 -left-4 size-0.5 opacity-0"
-        multiple
-        onChange={handleFileChange}
-        ref={fileInputRef}
-        tabIndex={-1}
-        type="file"
-      />
+      {!hideAdvancedTools ? (
+        <input
+          className="pointer-events-none fixed -top-4 -left-4 size-0.5 opacity-0"
+          multiple
+          onChange={handleFileChange}
+          ref={fileInputRef}
+          tabIndex={-1}
+          type="file"
+        />
+      ) : null}
 
       <div className="relative">
         {slashOpen && (
           <SlashCommandMenu
+            commands={availableSlashCommands}
             onClose={() => setSlashOpen(false)}
             onSelect={handleSlashSelect}
             query={slashQuery}
@@ -423,7 +438,7 @@ function PureMultimodalInput({
         onSubmit={() => {
           if (input.startsWith("/")) {
             const query = input.slice(1).trim();
-            const cmd = slashCommands.find((c) => c.name === query);
+            const cmd = availableSlashCommands.find((c) => c.name === query);
             if (cmd) {
               handleSlashSelect(cmd);
             }
@@ -439,7 +454,7 @@ function PureMultimodalInput({
           }
         }}
       >
-        {(attachments.length > 0 || uploadQueue.length > 0) && (
+        {!hideAdvancedTools && (attachments.length > 0 || uploadQueue.length > 0) && (
           <div
             className="flex w-full self-start flex-row gap-2 overflow-x-auto px-3 pt-3 no-scrollbar"
             data-testid="attachments-preview"
@@ -478,7 +493,7 @@ function PureMultimodalInput({
           onChange={handleInput}
           onKeyDown={(e) => {
             if (slashOpen) {
-              const filtered = slashCommands.filter((cmd) =>
+              const filtered = availableSlashCommands.filter((cmd) =>
                 cmd.name.startsWith(slashQuery.toLowerCase())
               );
               if (e.key === "ArrowDown") {
@@ -519,15 +534,19 @@ function PureMultimodalInput({
         />
         <PromptInputFooter className="px-3 pb-3">
           <PromptInputTools>
-            <AttachmentsButton
-              fileInputRef={fileInputRef}
-              selectedModelId={selectedModelId}
-              status={status}
-            />
-            <ModelSelectorCompact
-              onModelChange={onModelChange}
-              selectedModelId={selectedModelId}
-            />
+            {!hideAdvancedTools ? (
+              <>
+                <AttachmentsButton
+                  fileInputRef={fileInputRef}
+                  selectedModelId={selectedModelId}
+                  status={status}
+                />
+                <ModelSelectorCompact
+                  onModelChange={onModelChange}
+                  selectedModelId={selectedModelId}
+                />
+              </>
+            ) : null}
           </PromptInputTools>
 
           {status === "submitted" ? (
