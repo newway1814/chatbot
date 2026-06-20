@@ -91,6 +91,19 @@ export const document = pgTable(
 
 export type Document = InferSelectModel<typeof document>;
 
+export const journalEntry = pgTable("JournalEntry", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  userId: uuid("userId")
+    .notNull()
+    .references(() => user.id),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+export type JournalEntry = InferSelectModel<typeof journalEntry>;
+
 export const suggestion = pgTable(
   "Suggestion",
   {

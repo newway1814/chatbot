@@ -1,0 +1,95 @@
+import { expect, test } from "@playwright/test";
+import { generateRandomTestUser } from "../helpers";
+
+async function registerAndOpenJournal(page: import("@playwright/test").Page) {
+  const user = generateRandomTestUser();
+
+  await page.goto("/register");
+  await page.getByPlaceholder("user@acme.com").fill(user.email);
+  await page.getByLabel("Password").fill(user.password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+
+  await expect(page).toHaveURL("/");
+
+  return user;
+}
+
+test.describe("Journal experience", () => {
+  test("signed-in landing uses journal framing and surfaces the timeline", async ({
+    page,
+  }) => {
+    await registerAndOpenJournal(page);
+
+    await expect(
+      page.getByRole("heading", { name: "Start a reflection" })
+    ).toBeVisible();
+    await expect(page.getByText("Journal Timeline")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Start reflection" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Write manually" })
+    ).toBeVisible();
+    await expect(page.getByTestId("multimodal-input")).toBeVisible();
+    await expect(page.getByTestId("visibility-selector")).toHaveCount(0);
+    await expect(page.getByText("Share")).toHaveCount(0);
+  });
+
+  test("signed-in user can create and edit a private manual journal entry", async ({
+    page,
+    browser,
+  }) => {
+    await registerAndOpenJournal(page);
+
+    await page.getByRole("link", { name: "Write manually" }).click();
+    await expect(page).toHaveURL("/journal/new");
+
+    const originalEntry =
+      "Today I finally slowed down enough to notice that I was tired, and that felt important.";
+    const updatedEntry =
+      "Today I finally slowed down enough to notice that I was tired, and I gave myself permission to rest.";
+
+    await page.getByLabel("Journal entry").fill(originalEntry);
+    await page.getByRole("button", { name: "Save entry" }).click();
+
+    await expect(page).toHaveURL(/\/journal\/[\w-]+$/);
+    await expect(page.getByText(originalEntry)).toBeVisible();
+    await expect(page.getByText("Private journal entry")).toBeVisible();
+    await expect(page.getByText("Share")).toHaveCount(0);
+
+    const journalUrl = page.url();
+    const entryId = journalUrl.split("/").at(-1);
+    expect(entryId).toBeTruthy();
+
+    await expect(
+      page.getByRole("link", {
+        name: /Today I finally slowed down enough to notice/i,
+      })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit entry" }).click();
+    await page.getByLabel("Journal entry").fill(updatedEntry);
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    await expect(page.getByText(updatedEntry)).toBeVisible();
+    await expect(
+      page.getByRole("link", {
+        name: /Today I finally slowed down enough to notice/i,
+      })
+    ).toBeVisible();
+
+    const ownerResponse = await page.context().request.get(
+      `/api/journal/${entryId}`
+    );
+    expect(ownerResponse.ok()).toBeTruthy();
+
+    const anonymousContext = await browser.newContext({
+      baseURL: "http://localhost:3000",
+    });
+    const anonymousResponse = await anonymousContext.request.get(
+      `/api/journal/${entryId}`
+    );
+    expect(anonymousResponse.status()).toBe(403);
+    await anonymousContext.close();
+  });
+});

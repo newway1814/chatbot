@@ -23,6 +23,8 @@ import {
   chat,
   type DBMessage,
   document,
+  journalEntry,
+  type JournalEntry,
   message,
   type Suggestion,
   stream,
@@ -627,6 +629,179 @@ export async function getStreamIdsByChatId({ chatId }: { chatId: string }) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get stream ids by chat id"
+    );
+  }
+}
+
+export async function createJournalEntry({
+  title,
+  content,
+  userId,
+}: {
+  title: string;
+  content: string;
+  userId: string;
+}) {
+  try {
+    const [entry] = await db
+      .insert(journalEntry)
+      .values({
+        title,
+        content,
+        userId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+
+    return entry;
+  } catch (_error) {
+    throw new ChatbotError(
+      "bad_request:database",
+      "Failed to create journal entry"
+    );
+  }
+}
+
+export async function updateJournalEntry({
+  id,
+  title,
+  content,
+}: {
+  id: string;
+  title: string;
+  content: string;
+}) {
+  try {
+    const [entry] = await db
+      .update(journalEntry)
+      .set({
+        title,
+        content,
+        updatedAt: new Date(),
+      })
+      .where(eq(journalEntry.id, id))
+      .returning();
+
+    return entry ?? null;
+  } catch (_error) {
+    throw new ChatbotError(
+      "bad_request:database",
+      "Failed to update journal entry"
+    );
+  }
+}
+
+export async function getJournalEntryById({ id }: { id: string }) {
+  try {
+    const [entry] = await db
+      .select()
+      .from(journalEntry)
+      .where(eq(journalEntry.id, id))
+      .limit(1);
+
+    return entry ?? null;
+  } catch (_error) {
+    throw new ChatbotError(
+      "bad_request:database",
+      "Failed to get journal entry by id"
+    );
+  }
+}
+
+export async function getJournalEntriesByUserId({
+  id,
+  limit,
+  endingBefore,
+}: {
+  id: string;
+  limit: number;
+  endingBefore: string | null;
+}) {
+  try {
+    const extendedLimit = limit + 1;
+
+    const baseQuery = (whereCondition?: SQL<unknown>) =>
+      db
+        .select()
+        .from(journalEntry)
+        .where(
+          whereCondition
+            ? and(whereCondition, eq(journalEntry.userId, id))
+            : eq(journalEntry.userId, id)
+        )
+        .orderBy(desc(journalEntry.createdAt))
+        .limit(extendedLimit);
+
+    let filteredEntries: JournalEntry[] = [];
+
+    if (endingBefore) {
+      const [selectedEntry] = await db
+        .select()
+        .from(journalEntry)
+        .where(eq(journalEntry.id, endingBefore))
+        .limit(1);
+
+      if (!selectedEntry) {
+        throw new ChatbotError(
+          "not_found:database",
+          `Journal entry with id ${endingBefore} not found`
+        );
+      }
+
+      filteredEntries = await baseQuery(
+        lt(journalEntry.createdAt, selectedEntry.createdAt)
+      );
+    } else {
+      filteredEntries = await baseQuery();
+    }
+
+    const hasMore = filteredEntries.length > limit;
+
+    return {
+      entries: hasMore ? filteredEntries.slice(0, limit) : filteredEntries,
+      hasMore,
+    };
+  } catch (_error) {
+    throw new ChatbotError(
+      "bad_request:database",
+      "Failed to get journal entries by user id"
+    );
+  }
+}
+
+export async function deleteAllJournalEntriesByUserId({
+  userId,
+}: {
+  userId: string;
+}) {
+  try {
+    const deletedEntries = await db
+      .delete(journalEntry)
+      .where(eq(journalEntry.userId, userId))
+      .returning();
+
+    return { deletedCount: deletedEntries.length };
+  } catch (_error) {
+    throw new ChatbotError(
+      "bad_request:database",
+      "Failed to delete all journal entries by user id"
+    );
+  }
+}
+
+export async function deleteJournalEntryById({ id }: { id: string }) {
+  try {
+    const [entry] = await db
+      .delete(journalEntry)
+      .where(eq(journalEntry.id, id))
+      .returning();
+
+    return entry ?? null;
+  } catch (_error) {
+    throw new ChatbotError(
+      "bad_request:database",
+      "Failed to delete journal entry by id"
     );
   }
 }

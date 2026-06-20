@@ -1,4 +1,6 @@
 import { motion } from "framer-motion";
+import Link from "next/link";
+import { Button } from "../ui/button";
 
 export const Greeting = () => {
   return (
@@ -9,7 +11,7 @@ export const Greeting = () => {
         initial={{ opacity: 0, y: 10 }}
         transition={{ delay: 0.35, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        What can I help with?
+        Start a reflection
       </motion.div>
       <motion.div
         animate={{ opacity: 1, y: 0 }}
@@ -17,7 +19,28 @@ export const Greeting = () => {
         initial={{ opacity: 0, y: 10 }}
         transition={{ delay: 0.5, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        Ask a question, write code, or explore ideas.
+        Capture what happened today, or keep a quiet note for yourself.
+      </motion.div>
+      <motion.div
+        animate={{ opacity: 1, y: 0 }}
+        className="mt-5 flex flex-wrap items-center justify-center gap-3"
+        initial={{ opacity: 0, y: 10 }}
+        transition={{ delay: 0.6, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <Button
+          onClick={() => {
+            document
+              .querySelector<HTMLTextAreaElement>("[data-testid='multimodal-input']")
+              ?.focus();
+          }}
+          size="sm"
+          type="button"
+        >
+          Start reflection
+        </Button>
+        <Button asChild size="sm" variant="outline">
+          <Link href="/journal/new">Write manually</Link>
+        </Button>
       </motion.div>
     </div>
   );

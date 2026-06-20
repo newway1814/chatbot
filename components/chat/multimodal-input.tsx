@@ -176,7 +176,7 @@ function PureMultimodalInput({
         setTheme(resolvedTheme === "dark" ? "light" : "dark");
         break;
       case "delete":
-        toast("Delete this chat?", {
+        toast("Delete this reflection?", {
           action: {
             label: "Delete",
             onClick: () => {
@@ -185,21 +185,21 @@ function PureMultimodalInput({
                 { method: "DELETE" }
               );
               router.push("/");
-              toast.success("Chat deleted");
+              toast.success("Reflection deleted");
             },
           },
         });
         break;
       case "purge":
-        toast("Delete all chats?", {
+        toast("Delete all journal entries?", {
           action: {
             label: "Delete all",
             onClick: () => {
-              fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/history`, {
+              fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/journal`, {
                 method: "DELETE",
               });
               router.push("/");
-              toast.success("All chats deleted");
+              toast.success("All entries deleted");
             },
           },
         });
