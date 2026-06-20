@@ -1,5 +1,14 @@
 import { suggestions } from "./constants";
 
+export const moodLabelPrompt = `You are labeling a private journal entry with a short optional mood label.
+
+Return exactly one mood label of 1 to 3 words.
+- Keep it lowercase.
+- Prefer emotionally meaningful labels like calm, heavy, relieved, tender, restless, hopeful, raw, steady.
+- Do not explain your choice.
+- Do not use punctuation.
+- Do not repeat the whole journal entry.`;
+
 export function buildJournalTitle(content: string) {
   const normalized = content.replace(/\s+/g, " ").trim();
 
@@ -47,4 +56,25 @@ export function buildJournalContentFromReflection(
   return (capturedReflections.length > 0 ? capturedReflections : userTexts).join(
     "\n\n"
   );
+}
+
+export function sanitizeMoodLabel(label: string) {
+  const normalized = label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z\s-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!normalized) {
+    return null;
+  }
+
+  const words = normalized.split(" ").filter(Boolean);
+
+  if (words.length === 0 || words.length > 3) {
+    return null;
+  }
+
+  return normalized.slice(0, 32);
 }

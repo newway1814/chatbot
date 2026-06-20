@@ -94,6 +94,7 @@ export type Document = InferSelectModel<typeof document>;
 export const journalEntry = pgTable("JournalEntry", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   title: text("title").notNull(),
+  moodLabel: varchar("moodLabel", { length: 32 }),
   content: text("content").notNull(),
   userId: uuid("userId")
     .notNull()

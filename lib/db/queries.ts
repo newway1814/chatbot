@@ -635,10 +635,12 @@ export async function getStreamIdsByChatId({ chatId }: { chatId: string }) {
 
 export async function createJournalEntry({
   title,
+  moodLabel,
   content,
   userId,
 }: {
   title: string;
+  moodLabel?: string | null;
   content: string;
   userId: string;
 }) {
@@ -647,6 +649,7 @@ export async function createJournalEntry({
       .insert(journalEntry)
       .values({
         title,
+        moodLabel,
         content,
         userId,
         createdAt: new Date(),
@@ -667,16 +670,19 @@ export async function updateJournalEntry({
   id,
   title,
   content,
+  moodLabel,
 }: {
   id: string;
   title: string;
   content: string;
+  moodLabel?: string | null;
 }) {
   try {
     const [entry] = await db
       .update(journalEntry)
       .set({
         title,
+        moodLabel,
         content,
         updatedAt: new Date(),
       })

@@ -4,6 +4,7 @@ const mockResponses: Record<string, string> = {
   default: "This is a mock response for testing.",
   weather: "The weather in San Francisco is sunny and 72°F.",
   greeting: "Hello! How can I help you today?",
+  mood: "steady",
 };
 
 const mockUsage = {
@@ -14,6 +15,9 @@ const mockUsage = {
 function getResponseForPrompt(prompt: unknown): string {
   const promptStr = JSON.stringify(prompt).toLowerCase();
 
+  if (promptStr.includes("mood label")) {
+    return mockResponses.mood;
+  }
   if (promptStr.includes("weather") || promptStr.includes("temperature")) {
     return mockResponses.weather;
   }
@@ -26,6 +30,16 @@ function getResponseForPrompt(prompt: unknown): string {
   }
 
   return mockResponses.default;
+}
+
+function getTitleResponseForPrompt(prompt: unknown): string {
+  const promptStr = JSON.stringify(prompt).toLowerCase();
+
+  if (promptStr.includes("mood label")) {
+    return mockResponses.mood;
+  }
+
+  return "Test Conversation";
 }
 
 const createMockModel = (): LanguageModel => {
@@ -80,23 +94,41 @@ const createMockTitleModel = (): LanguageModel => {
     modelId: "mock-title-model",
     defaultObjectGenerationMode: "tool",
     supportedUrls: {},
-    doGenerate: async () => ({
+    doGenerate: async ({
+      prompt,
+      system,
+    }: {
+      prompt?: unknown;
+      system?: unknown;
+    }) => ({
       finishReason: "stop",
       usage: {
         inputTokens: { total: 5, noCache: 5, cacheRead: 0, cacheWrite: 0 },
         outputTokens: { total: 5, text: 5, reasoning: 0 },
       },
-      content: [{ type: "text", text: "Test Conversation" }],
+      content: [
+        {
+          type: "text",
+          text: getTitleResponseForPrompt([system, prompt]),
+        },
+      ],
       warnings: [],
     }),
-    doStream: () => ({
+    doStream: ({
+      prompt,
+      system,
+    }: {
+      prompt?: unknown;
+      system?: unknown;
+    }) => ({
       stream: new ReadableStream({
         start(controller) {
+          const response = getTitleResponseForPrompt([system, prompt]);
           controller.enqueue({ type: "text-start", id: "t1" });
           controller.enqueue({
             type: "text-delta",
             id: "t1",
-            delta: "Test Conversation",
+            delta: response,
           });
           controller.enqueue({ type: "text-end", id: "t1" });
           controller.enqueue({

@@ -93,7 +93,7 @@ test.describe("Journal experience", () => {
     await anonymousContext.close();
   });
 
-  test("signed-in user can finish a guided reflection into one saved journal entry", async ({
+  test("signed-in user can finish a guided reflection into a metadata-rich editable journal entry", async ({
     page,
   }) => {
     await registerAndOpenJournal(page);
@@ -101,6 +101,9 @@ test.describe("Journal experience", () => {
     const starterPrompt = "How did your day feel from the inside?";
     const reflectionReply =
       "It felt fuller than I expected. I kept moving, but I only noticed how stretched I was once things got quiet.";
+    const revisedTitle = "Quiet stretch at the end of the day";
+    const revisedEntry =
+      "It felt fuller than I expected. I kept moving, but I only noticed how stretched I was once things got quiet. By the end, I knew I needed more softness.";
 
     await page.getByRole("button", { name: starterPrompt }).click();
 
@@ -120,10 +123,26 @@ test.describe("Journal experience", () => {
     await expect(page).toHaveURL(/\/journal\/[\w-]+$/);
     await expect(page.getByText("Private journal entry")).toBeVisible();
     await expect(page.getByText(reflectionReply)).toBeVisible();
+    await expect(page.getByTestId("entry-mood-label")).toBeVisible();
+    await expect(page.getByTestId("entry-mood-label")).not.toHaveText(/^$/);
+    await expect(page.getByTestId("entry-timestamp")).toBeVisible();
     await expect(
       page.getByRole("link", {
         name: /It felt fuller than I expected/i,
       })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit entry" }).click();
+    await page.getByLabel("Entry title").fill(revisedTitle);
+    await page.getByLabel("Journal entry").fill(revisedEntry);
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    await expect(
+      page.getByRole("heading", { name: revisedTitle, exact: true })
+    ).toBeVisible();
+    await expect(page.getByText(revisedEntry)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: revisedTitle, exact: true })
     ).toBeVisible();
 
     const transcriptResponse = await page.context().request.get(
@@ -132,5 +151,30 @@ test.describe("Journal experience", () => {
     expect(transcriptResponse.ok()).toBeTruthy();
     const transcriptBody = await transcriptResponse.json();
     expect(transcriptBody.messages).toEqual([]);
+  });
+
+  test("timeline keeps multiple same-day entries in reverse chronological order", async ({
+    page,
+  }) => {
+    await registerAndOpenJournal(page);
+
+    const firstEntry =
+      "The morning felt a little brittle, but I stayed with it.";
+    const secondEntry =
+      "The evening softened everything enough for me to breathe again.";
+
+    await page.getByRole("link", { name: "Write manually" }).click();
+    await page.getByLabel("Journal entry").fill(firstEntry);
+    await page.getByRole("button", { name: "Save entry" }).click();
+
+    await page.getByRole("button", { name: "New entry" }).click();
+    await page.getByLabel("Journal entry").fill(secondEntry);
+    await page.getByRole("button", { name: "Save entry" }).click();
+
+    const timelineLinks = page.locator("a[href^='/journal/']");
+    await expect(timelineLinks.filter({ hasText: /evening softened/i })).toBeVisible();
+    await expect(timelineLinks.filter({ hasText: /morning felt a little brittle/i })).toBeVisible();
+    await expect(timelineLinks.nth(0)).toContainText(/evening softened/i);
+    await expect(timelineLinks.nth(1)).toContainText(/morning felt a little brittle/i);
   });
 });

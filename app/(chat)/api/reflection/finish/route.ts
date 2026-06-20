@@ -1,5 +1,8 @@
+import { generateText } from "ai";
 import { z } from "zod";
 import { auth } from "@/app/(auth)/auth";
+import { titleModel } from "@/lib/ai/models";
+import { getTitleModel } from "@/lib/ai/providers";
 import {
   createJournalEntry,
   deleteChatById,
@@ -10,6 +13,8 @@ import { ChatbotError } from "@/lib/errors";
 import {
   buildJournalContentFromReflection,
   buildJournalTitle,
+  moodLabelPrompt,
+  sanitizeMoodLabel,
 } from "@/lib/journal";
 
 const finishReflectionSchema = z.object({
@@ -51,8 +56,26 @@ export async function POST(request: Request) {
     ).toResponse();
   }
 
+  let moodLabel: string | null = null;
+
+  try {
+    const { text } = await generateText({
+      model: getTitleModel(),
+      system: moodLabelPrompt,
+      prompt: content,
+      providerOptions: {
+        gateway: { order: titleModel.gatewayOrder },
+      },
+    });
+
+    moodLabel = sanitizeMoodLabel(text);
+  } catch {
+    moodLabel = null;
+  }
+
   const entry = await createJournalEntry({
     title: buildJournalTitle(content),
+    moodLabel,
     content,
     userId: session.user.id,
   });

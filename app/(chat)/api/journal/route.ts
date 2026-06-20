@@ -9,6 +9,7 @@ import { ChatbotError } from "@/lib/errors";
 import { buildJournalTitle } from "@/lib/journal";
 
 const journalEntrySchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
   content: z.string().trim().min(1),
 });
 
@@ -43,9 +44,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { content } = journalEntrySchema.parse(await request.json());
+    const { content, title } = journalEntrySchema.parse(await request.json());
     const entry = await createJournalEntry({
-      title: buildJournalTitle(content),
+      title: title ?? buildJournalTitle(content),
       content,
       userId: session.user.id,
     });

@@ -9,6 +9,7 @@ import { ChatbotError } from "@/lib/errors";
 import { buildJournalTitle } from "@/lib/journal";
 
 const journalEntryUpdateSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
   content: z.string().trim().min(1),
 });
 
@@ -58,10 +59,11 @@ export async function PATCH(
   }
 
   try {
-    const { content } = journalEntryUpdateSchema.parse(await request.json());
+    const { content, title } = journalEntryUpdateSchema.parse(await request.json());
     const entry = await updateJournalEntry({
       id,
-      title: buildJournalTitle(content),
+      title: title ?? buildJournalTitle(content),
+      moodLabel: existingEntry.moodLabel,
       content,
     });
 
