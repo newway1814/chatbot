@@ -1,7 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { Loader2Icon } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { useSWRConfig } from "swr";
+import { unstable_serialize } from "swr/infinite";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +22,7 @@ import {
   useArtifact,
   useArtifactSelector,
 } from "@/hooks/use-artifact";
+import type { JournalEntry } from "@/lib/db/schema";
 import type { Attachment, ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Artifact } from "./artifact";
@@ -27,9 +32,13 @@ import { JournalMain } from "./journal-main";
 import { submitEditedMessage } from "./message-editor";
 import { Messages } from "./messages";
 import { MultimodalInput } from "./multimodal-input";
+import { getChatHistoryPaginationKey } from "./sidebar-history";
+import { Button } from "../ui/button";
 
 export function ChatShell() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { mutate } = useSWRConfig();
   const {
     chatId,
     messages,
@@ -55,6 +64,7 @@ export function ChatShell() {
     null
   );
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [isFinishingReflection, setIsFinishingReflection] = useState(false);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
   const { setArtifact } = useArtifact();
 
@@ -73,7 +83,41 @@ export function ChatShell() {
   }, [chatId, setArtifact]);
 
   const isJournalRoute = pathname.startsWith("/journal");
+  const isReflectionRoute = pathname.startsWith("/chat/");
   const shellTitle = isJournalRoute ? "Journal" : "Reflection";
+  const hasGuidedExchange = messages.some(
+    (message) => message.role === "assistant"
+  );
+
+  const finishReflection = async () => {
+    setIsFinishingReflection(true);
+
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/reflection/finish`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ chatId }),
+        }
+      );
+
+      if (!response.ok) {
+        toast.error("Could not finish this reflection yet.");
+        return;
+      }
+
+      const entry: JournalEntry = await response.json();
+      await mutate(unstable_serialize(getChatHistoryPaginationKey));
+      router.replace(`/journal/${entry.id}`);
+    } catch (_error) {
+      toast.error("Could not finish this reflection yet.");
+    } finally {
+      setIsFinishingReflection(false);
+    }
+  };
 
   return (
     <>
@@ -85,6 +129,25 @@ export function ChatShell() {
           )}
         >
           <ChatHeader
+            action={
+              isReflectionRoute && hasGuidedExchange ? (
+                <Button
+                  disabled={
+                    isFinishingReflection ||
+                    status === "streaming" ||
+                    status === "submitted"
+                  }
+                  onClick={finishReflection}
+                  size="sm"
+                  variant="outline"
+                >
+                  {isFinishingReflection ? (
+                    <Loader2Icon className="size-4 animate-spin" />
+                  ) : null}
+                  Finish reflection
+                </Button>
+              ) : null
+            }
             title={shellTitle}
           />
 

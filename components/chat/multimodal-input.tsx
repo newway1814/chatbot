@@ -510,7 +510,9 @@ function PureMultimodalInput({
             }
           }}
           placeholder={
-            editingMessage ? "Edit your message..." : "Ask anything..."
+            editingMessage
+              ? "Edit your reflection..."
+              : "Share what happened, and the guide will help you stay with it..."
           }
           ref={textareaRef}
           value={input}

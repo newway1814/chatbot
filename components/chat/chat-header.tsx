@@ -1,14 +1,16 @@
 "use client";
 
 import { PanelLeftIcon } from "lucide-react";
-import { memo } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 
-function PureChatHeader({
+export function ChatHeader({
   title,
+  action,
 }: {
   title: string;
+  action?: ReactNode;
 }) {
   const { state, toggleSidebar, isMobile } = useSidebar();
 
@@ -30,10 +32,8 @@ function PureChatHeader({
       <div className="ml-1 text-sm font-medium text-sidebar-foreground/80">
         {title}
       </div>
+
+      {action ? <div className="ml-auto">{action}</div> : null}
     </header>
   );
 }
-
-export const ChatHeader = memo(PureChatHeader, (prevProps, nextProps) => {
-  return prevProps.title === nextProps.title;
-});

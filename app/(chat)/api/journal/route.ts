@@ -6,21 +6,11 @@ import {
   getJournalEntriesByUserId,
 } from "@/lib/db/queries";
 import { ChatbotError } from "@/lib/errors";
+import { buildJournalTitle } from "@/lib/journal";
 
 const journalEntrySchema = z.object({
   content: z.string().trim().min(1),
 });
-
-function buildJournalTitle(content: string) {
-  const normalized = content.replace(/\s+/g, " ").trim();
-  if (!normalized) {
-    return "Untitled entry";
-  }
-
-  return normalized.length > 72
-    ? `${normalized.slice(0, 69).trimEnd()}...`
-    : normalized;
-}
 
 export async function GET(request: Request) {
   const session = await auth();

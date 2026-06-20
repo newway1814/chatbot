@@ -92,4 +92,45 @@ test.describe("Journal experience", () => {
     expect(anonymousResponse.status()).toBe(403);
     await anonymousContext.close();
   });
+
+  test("signed-in user can finish a guided reflection into one saved journal entry", async ({
+    page,
+  }) => {
+    await registerAndOpenJournal(page);
+
+    const starterPrompt = "How did your day feel from the inside?";
+    const reflectionReply =
+      "It felt fuller than I expected. I kept moving, but I only noticed how stretched I was once things got quiet.";
+
+    await page.getByRole("button", { name: starterPrompt }).click();
+
+    await expect(page).toHaveURL(/\/chat\/[\w-]+$/);
+    await expect(page.locator("[data-role='assistant']").first()).toBeVisible();
+
+    const chatUrl = page.url();
+    const chatId = chatUrl.split("/").at(-1);
+    expect(chatId).toBeTruthy();
+
+    await page.getByTestId("multimodal-input").fill(reflectionReply);
+    await page.getByTestId("send-button").click();
+
+    await expect(page.locator("[data-role='assistant']").nth(1)).toBeVisible();
+    await page.getByRole("button", { name: "Finish reflection" }).click();
+
+    await expect(page).toHaveURL(/\/journal\/[\w-]+$/);
+    await expect(page.getByText("Private journal entry")).toBeVisible();
+    await expect(page.getByText(reflectionReply)).toBeVisible();
+    await expect(
+      page.getByRole("link", {
+        name: /It felt fuller than I expected/i,
+      })
+    ).toBeVisible();
+
+    const transcriptResponse = await page.context().request.get(
+      `/api/messages?chatId=${chatId}`
+    );
+    expect(transcriptResponse.ok()).toBeTruthy();
+    const transcriptBody = await transcriptResponse.json();
+    expect(transcriptBody.messages).toEqual([]);
+  });
 });

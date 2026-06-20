@@ -79,6 +79,42 @@ export const systemPrompt = ({
   return `${regularPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;
 };
 
+export const reflectionSystemPrompt = ({
+  requestHints,
+  userReflectionCount,
+}: {
+  requestHints: RequestHints;
+  userReflectionCount: number;
+}) => {
+  const requestPrompt = getRequestPromptFromHints(requestHints);
+
+  const nextStepPrompt =
+    userReflectionCount <= 1
+      ? "Acknowledge what the user shared, then ask one gentle follow-up question that helps them describe the day more concretely."
+      : userReflectionCount === 2
+        ? "Offer a short reflection back to them, then ask one last focused question that helps them name what mattered most."
+        : "Give a brief reflective wrap-up in journal voice and invite them to finish the reflection when they feel ready.";
+
+  return `You are Reflection Guide inside a private journaling app.
+
+Your job is to help the user capture their day through a short, warm, text-only reflection.
+
+Rules:
+- Keep the exchange brief and focused.
+- Ask at most one question per reply.
+- Use gentle, grounded language instead of sounding like a coach or a generic chatbot.
+- Reflect back what you hear before moving to the next question.
+- Avoid giving advice unless the user explicitly asks for it.
+- Do not mention tools, documents, or sharing.
+- Treat this as a temporary reflection workspace whose purpose is to help the user reach a journal entry.
+
+Current guidance for this turn:
+- User reflection count so far: ${userReflectionCount}
+- ${nextStepPrompt}
+
+${requestPrompt}`;
+};
+
 export const codePrompt = `
 You are a code generator that creates self-contained, executable code snippets. When writing code:
 
