@@ -1,5 +1,6 @@
 import "server-only";
 
+import { neon } from "@neondatabase/serverless";
 import {
   and,
   asc,
@@ -12,8 +13,7 @@ import {
   lt,
   type SQL,
 } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/neon-http";
 import type { ArtifactKind } from "@/components/chat/artifact";
 import type { VisibilityType } from "@/components/chat/visibility-selector";
 import { ChatbotError } from "../errors";
@@ -35,7 +35,7 @@ import {
 } from "./schema";
 import { generateHashedPassword } from "./utils";
 
-const client = postgres(process.env.POSTGRES_URL ?? "");
+const client = neon(process.env.POSTGRES_URL ?? "");
 const db = drizzle(client);
 
 export async function getUser(email: string): Promise<User[]> {

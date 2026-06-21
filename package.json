@@ -3,7 +3,7 @@
   "version": "3.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbo",
+    "dev": "next dev",
     "build": "tsx lib/db/migrate && next build",
     "start": "next start",
     "check": "ultracite check",
@@ -15,15 +15,18 @@
     "db:pull": "drizzle-kit pull",
     "db:check": "drizzle-kit check",
     "db:up": "drizzle-kit up",
-    "test": "export PLAYWRIGHT=True && pnpm exec playwright test"
+    "test": "playwright test"
   },
   "dependencies": {
     "@ai-sdk/provider": "^3.0.3",
+    "@ai-sdk/google": "^2.0.0",
     "@ai-sdk/react": "3.0.118",
     "@codemirror/lang-python": "^6.1.6",
     "@codemirror/state": "^6.5.0",
     "@codemirror/theme-one-dark": "^6.1.2",
     "@codemirror/view": "^6.35.3",
+    "@neondatabase/serverless": "0.9.5",
+    "@openrouter/ai-sdk-provider": "^2.9.1",
     "@opentelemetry/api": "^1.9.0",
     "@opentelemetry/api-logs": "^0.200.0",
     "@radix-ui/react-use-controllable-state": "^1.2.2",

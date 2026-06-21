@@ -22,7 +22,7 @@ import {
   reflectionSystemPrompt,
   type RequestHints,
 } from "@/lib/ai/prompts";
-import { getLanguageModel } from "@/lib/ai/providers";
+import { getLanguageModel, getProviderOptions } from "@/lib/ai/providers";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
   createStreamId,
@@ -199,14 +199,10 @@ export async function POST(request: Request) {
           }),
           messages: modelMessages,
           stopWhen: stepCountIs(5),
-          providerOptions: {
-            ...(modelConfig?.gatewayOrder && {
-              gateway: { order: modelConfig.gatewayOrder },
-            }),
-            ...(modelConfig?.reasoningEffort && {
-              openai: { reasoningEffort: modelConfig.reasoningEffort },
-            }),
-          },
+          providerOptions: getProviderOptions({
+            gatewayOrder: modelConfig?.gatewayOrder,
+            reasoningEffort: modelConfig?.reasoningEffort,
+          }),
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,
             functionId: "stream-text",

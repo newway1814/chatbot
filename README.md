@@ -36,13 +36,17 @@
 
 ## Model Providers
 
-This template uses the [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) to access multiple AI models through a unified interface. Models are configured in `lib/ai/models.ts` with per-model provider routing. Included models: Mistral, Moonshot, DeepSeek, OpenAI, and xAI.
+This template is currently configured to use Gemini models via the Google Generative AI provider when `GEMINI_API_KEY` is set. If a Gemini key is not set, it falls back to OpenRouter using `OPENROUTER_API_KEY`, and then to Vercel AI Gateway using `AI_GATEWAY_API_KEY`.
 
 ### AI Gateway Authentication
 
 **For Vercel deployments**: Authentication is handled automatically via OIDC tokens.
 
 **For non-Vercel deployments**: You need to provide an AI Gateway API key by setting the `AI_GATEWAY_API_KEY` environment variable in your `.env.local` file.
+
+### Gemini
+
+To use Gemini directly, add `GEMINI_API_KEY` to `.env.local`. This uses the configured Google model list in `lib/ai/models.ts` and keeps the same journaling flow.
 
 With the [AI SDK](https://ai-sdk.dev/docs/introduction), you can also switch to direct LLM providers like [OpenAI](https://openai.com), [Anthropic](https://anthropic.com), [Cohere](https://cohere.com/), and [many more](https://ai-sdk.dev/providers/ai-sdk-providers) with just a few lines of code.
 

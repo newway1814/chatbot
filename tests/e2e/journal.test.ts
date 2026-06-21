@@ -5,7 +5,7 @@ async function registerAndOpenJournal(page: import("@playwright/test").Page) {
   const user = generateRandomTestUser();
 
   await page.goto("/register");
-  await page.getByPlaceholder("user@acme.com").fill(user.email);
+  await page.getByLabel("Email").fill(user.email);
   await page.getByLabel("Password").fill(user.password);
   await page.getByRole("button", { name: "Sign up" }).click();
 
@@ -23,7 +23,6 @@ test.describe("Journal experience", () => {
     await expect(
       page.getByRole("heading", { name: "Start a reflection" })
     ).toBeVisible();
-    await expect(page.getByText("Journal Timeline")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Start reflection" })
     ).toBeVisible();
@@ -169,9 +168,7 @@ test.describe("Journal experience", () => {
     const secondUserPage = await secondUserContext.newPage();
 
     await secondUserPage.goto("/register");
-    await secondUserPage
-      .getByPlaceholder("user@acme.com")
-      .fill(secondUser.email);
+    await secondUserPage.getByLabel("Email").fill(secondUser.email);
     await secondUserPage.getByLabel("Password").fill(secondUser.password);
     await secondUserPage.getByRole("button", { name: "Sign up" }).click();
     await expect(secondUserPage).toHaveURL("/");

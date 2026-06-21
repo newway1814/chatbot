@@ -10,6 +10,8 @@ config({
   path: ".env.local",
 });
 
+process.env.PLAYWRIGHT = process.env.PLAYWRIGHT ?? "true";
+
 /* Use process.env.PORT by default and fallback to port 3000 */
 const PORT = process.env.PORT || 3000;
 
@@ -92,7 +94,7 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: "pnpm dev",
+    command: "node ./node_modules/next/dist/bin/next dev",
     url: `${baseURL}/ping`,
     timeout: 120 * 1000,
     reuseExistingServer: !process.env.CI,

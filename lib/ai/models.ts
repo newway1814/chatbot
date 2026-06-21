@@ -1,11 +1,10 @@
-export const DEFAULT_CHAT_MODEL = "moonshotai/kimi-k2.5";
+export const DEFAULT_CHAT_MODEL = "google/gemini-2.0-flash-001";
 
 export const titleModel = {
-  id: "moonshotai/kimi-k2.5",
-  name: "Kimi K2.5",
-  provider: "moonshotai",
-  description: "Fast model for title generation",
-  gatewayOrder: ["fireworks", "bedrock"],
+  id: "google/gemini-1.5-flash-001",
+  name: "Gemini 1.5 Flash",
+  provider: "google",
+  description: "Fast title-generation model",
 };
 
 export type ModelCapabilities = {
@@ -25,47 +24,50 @@ export type ChatModel = {
 
 export const chatModels: ChatModel[] = [
   {
-    id: "deepseek/deepseek-v3.2",
-    name: "DeepSeek V3.2",
-    provider: "deepseek",
-    description: "Fast and capable model with tool use",
-    gatewayOrder: ["bedrock", "deepinfra"],
+    id: "google/gemini-2.0-flash-001",
+    name: "Gemini 2.0 Flash",
+    provider: "google",
+    description: "Balanced speed and quality for journaling conversations.",
   },
   {
-    id: "moonshotai/kimi-k2.5",
-    name: "Kimi K2.5",
-    provider: "moonshotai",
-    description: "Moonshot AI flagship model",
-    gatewayOrder: ["fireworks", "bedrock"],
+    id: "google/gemini-2.0-flash-lite-001",
+    name: "Gemini 2.0 Flash Lite",
+    provider: "google",
+    description: "Budget-friendly conversation model.",
   },
   {
-    id: "openai/gpt-oss-20b",
-    name: "GPT OSS 20B",
-    provider: "openai",
-    description: "Compact reasoning model",
-    gatewayOrder: ["groq", "bedrock"],
-    reasoningEffort: "low",
+    id: "google/gemini-1.5-flash-001",
+    name: "Gemini 1.5 Flash",
+    provider: "google",
+    description: "Fast conversational model for short reflections.",
   },
   {
-    id: "openai/gpt-oss-120b",
-    name: "GPT OSS 120B",
-    provider: "openai",
-    description: "Open-source 120B parameter model",
-    gatewayOrder: ["fireworks", "bedrock"],
-    reasoningEffort: "low",
-  },
-  {
-    id: "xai/grok-4.1-fast-non-reasoning",
-    name: "Grok 4.1 Fast",
-    provider: "xai",
-    description: "Fast non-reasoning model with tool use",
-    gatewayOrder: ["xai"],
+    id: "google/gemini-1.5-pro-001",
+    name: "Gemini 1.5 Pro",
+    provider: "google",
+    description: "Higher-capability model for deeper reflection.",
+    reasoningEffort: "medium",
   },
 ];
 
 export async function getCapabilities(): Promise<
   Record<string, ModelCapabilities>
 > {
+  if (process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    return Object.fromEntries(
+      chatModels.map((model) => [
+        model.id,
+        {
+          tools: false,
+          vision: false,
+          reasoning:
+            model.id.includes("pro") ||
+            Boolean(model.reasoningEffort && model.reasoningEffort !== "none"),
+        },
+      ])
+    );
+  }
+
   const results = await Promise.all(
     chatModels.map(async (model) => {
       try {

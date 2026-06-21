@@ -2,7 +2,7 @@ import { generateText } from "ai";
 import { z } from "zod";
 import { auth } from "@/app/(auth)/auth";
 import { titleModel } from "@/lib/ai/models";
-import { getTitleModel } from "@/lib/ai/providers";
+import { getProviderOptions, getTitleModel } from "@/lib/ai/providers";
 import {
   createJournalEntry,
   deleteChatById,
@@ -63,9 +63,9 @@ export async function POST(request: Request) {
       model: getTitleModel(),
       system: moodLabelPrompt,
       prompt: content,
-      providerOptions: {
-        gateway: { order: titleModel.gatewayOrder },
-      },
+      providerOptions: getProviderOptions({
+        gatewayOrder: titleModel.gatewayOrder,
+      }),
     });
 
     moodLabel = sanitizeMoodLabel(text);
